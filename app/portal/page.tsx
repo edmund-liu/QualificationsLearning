@@ -17,6 +17,7 @@ export default async function PortalPage() {
       siteTitle={data.siteTitle}
       siteTagline={data.siteTagline}
       pillars={pillars}
+      brand={data.brand}
     />
   );
 }

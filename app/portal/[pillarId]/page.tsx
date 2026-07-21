@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { courseIsPaid } from "@/lib/portal/commerce";
 import { loadPortal } from "@/lib/portal/store";
 
 export const dynamic = "force-dynamic";
@@ -18,8 +19,17 @@ export default async function PillarPage({
     .filter((c) => c.pillarId === pillar.id && c.published)
     .sort((a, b) => a.order - b.order);
 
+  const money = (c: number) =>
+    new Intl.NumberFormat("en-SG", {
+      style: "currency",
+      currency: data.commerce.currency.toUpperCase(),
+    }).format(c / 100);
+
   return (
-    <div className="min-h-dvh bg-slate-950 text-slate-100">
+    <div
+      className="min-h-dvh text-slate-100"
+      style={{ backgroundColor: data.brand.background }}
+    >
       <div
         className="h-1.5 w-full"
         style={{ background: `linear-gradient(to right, ${pillar.color}, transparent)` }}
@@ -48,8 +58,11 @@ export default async function PillarPage({
               Courses for this pillar are coming soon.
             </p>
           )}
-          {courses.map((course) =>
-            course.externalUrl ? (
+          {courses.map((course) => {
+            const price = courseIsPaid(data, course)
+              ? money(course.priceCents!)
+              : undefined;
+            return course.externalUrl ? (
               <a
                 key={course.id}
                 href={course.externalUrl}
@@ -57,7 +70,7 @@ export default async function PillarPage({
                 rel="noopener noreferrer"
                 className="group rounded-xl border border-white/10 bg-white/5 p-5 transition hover:border-white/25"
               >
-                <CourseCardBody course={course} color={pillar.color} external />
+                <CourseCardBody course={course} color={pillar.color} price={price} external />
               </a>
             ) : (
               <Link
@@ -65,10 +78,10 @@ export default async function PillarPage({
                 href={`/portal/course/${course.id}`}
                 className="group rounded-xl border border-white/10 bg-white/5 p-5 transition hover:border-white/25"
               >
-                <CourseCardBody course={course} color={pillar.color} />
+                <CourseCardBody course={course} color={pillar.color} price={price} />
               </Link>
-            )
-          )}
+            );
+          })}
         </div>
       </div>
     </div>
@@ -78,10 +91,12 @@ export default async function PillarPage({
 function CourseCardBody({
   course,
   color,
+  price,
   external = false,
 }: {
   course: { title: string; description: string; thumbnail?: string; level?: string; lessons: unknown[] };
   color: string;
+  price?: string;
   external?: boolean;
 }) {
   return (
@@ -95,6 +110,11 @@ function CourseCardBody({
         />
       )}
       <div className="flex items-center gap-2 text-[11px]">
+        {price && (
+          <span className="rounded-full bg-white/10 px-2 py-0.5 font-semibold text-slate-200">
+            {price}
+          </span>
+        )}
         {course.level && (
           <span
             className="rounded-full px-2 py-0.5 font-medium"

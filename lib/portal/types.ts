@@ -35,6 +35,8 @@ export interface Course {
   published: boolean;
   /** When set, the course card links straight out instead of opening lessons. */
   externalUrl?: string;
+  /** One-time price in cents. 0 / unset = free course. */
+  priceCents?: number;
   lessons: Lesson[];
   order: number;
 }
@@ -53,12 +55,48 @@ export interface Pillar {
   score: number;
   /** Total card clicks recorded from the portal (read-only telemetry). */
   clicks: number;
+  /** Bundle price in cents for every paid course in this pillar. */
+  bundlePriceCents?: number;
   order: number;
+}
+
+/**
+ * Selling configuration. All three models (one-time course purchase, pillar
+ * bundle, site-wide subscription) can be toggled independently from the
+ * backend, so you decide which to use and when. With `enabled` off the whole
+ * portal stays free. Prices are charged via Stripe Checkout once
+ * STRIPE_SECRET_KEY is set.
+ */
+export interface CommerceSettings {
+  enabled: boolean;
+  /** ISO currency code for Stripe, e.g. "sgd", "usd". */
+  currency: string;
+  oneTimeEnabled: boolean;
+  bundlesEnabled: boolean;
+  subscriptionEnabled: boolean;
+  subscriptionName: string;
+  subscriptionPriceCents: number;
+}
+
+export interface SpotlightrSettings {
+  /** Spotlightr API key, used to import your video library. Stored only in data/portal.json (gitignored). */
+  apiKey: string;
+}
+
+/** Brand palette applied across the portal (ISCA-inspired defaults). */
+export interface BrandSettings {
+  /** Page background (deep navy). */
+  background: string;
+  /** Primary accent (gold). */
+  accent: string;
 }
 
 export interface PortalData {
   siteTitle: string;
   siteTagline: string;
+  brand: BrandSettings;
+  commerce: CommerceSettings;
+  spotlightr: SpotlightrSettings;
   pillars: Pillar[];
   courses: Course[];
 }
@@ -66,6 +104,23 @@ export interface PortalData {
 export const DEFAULT_PORTAL: PortalData = {
   siteTitle: "Qualifications Learning Portal",
   siteTagline: "Four pillars. One place to learn, grow and get qualified.",
+  // ISCA-inspired corporate palette: deep navy ground, gold accent.
+  brand: {
+    background: "#071c33",
+    accent: "#c9a227",
+  },
+  commerce: {
+    enabled: false,
+    currency: "sgd",
+    oneTimeEnabled: true,
+    bundlesEnabled: true,
+    subscriptionEnabled: true,
+    subscriptionName: "All-Access Membership",
+    subscriptionPriceCents: 4900,
+  },
+  spotlightr: {
+    apiKey: "",
+  },
   pillars: [
     {
       id: "certifications",
@@ -73,7 +128,7 @@ export const DEFAULT_PORTAL: PortalData = {
       tagline: "Accredited paths to recognised credentials",
       description:
         "Structured programmes that prepare you for recognised certifications and formal qualifications.",
-      color: "#f59e0b",
+      color: "#c9a227",
       icon: "🎓",
       score: 72,
       clicks: 0,
@@ -85,7 +140,7 @@ export const DEFAULT_PORTAL: PortalData = {
       tagline: "Communication, leadership & business acumen",
       description:
         "Practical workplace skills: presenting, negotiating, managing teams and projects.",
-      color: "#38bdf8",
+      color: "#4f9fd8",
       icon: "💼",
       score: 58,
       clicks: 0,
@@ -97,7 +152,7 @@ export const DEFAULT_PORTAL: PortalData = {
       tagline: "Hands-on technology and digital skills",
       description:
         "From spreadsheets to software development, cloud and AI — learn by doing.",
-      color: "#a78bfa",
+      color: "#7c88d8",
       icon: "💻",
       score: 64,
       clicks: 0,
@@ -109,7 +164,7 @@ export const DEFAULT_PORTAL: PortalData = {
       tagline: "Mindset, habits and lifelong growth",
       description:
         "Build confidence, productivity and wellbeing habits that compound for life.",
-      color: "#34d399",
+      color: "#3fa88a",
       icon: "🌱",
       score: 45,
       clicks: 0,

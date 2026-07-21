@@ -9,6 +9,9 @@ export async function GET() {
   return NextResponse.json({
     siteTitle: data.siteTitle,
     siteTagline: data.siteTagline,
+    brand: data.brand,
+    // Spotlightr settings hold the API key and stay admin-only.
+    commerce: data.commerce,
     pillars: [...data.pillars].sort((a, b) => a.order - b.order),
     courses: data.courses
       .filter((c) => c.published)

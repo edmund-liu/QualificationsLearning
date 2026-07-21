@@ -57,6 +57,57 @@ Routes: `/portal` (3D home) → `/portal/<pillar>` (course catalogue) →
 `/portal/course/<id>` (video playlist player). Data persists in
 `data/portal.json` (gitignored, seeded with sensible defaults on first run).
 
+### Learner accounts (Google Sign-In)
+
+Learners sign in with Google from the portal header. Create OAuth credentials
+in Google Cloud Console, add `https://your-host/api/auth/google/callback` as an
+authorized redirect URI, and set:
+
+```
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+AUTH_SECRET=any-long-random-string   # session cookie signing key
+```
+
+Accounts live in `data/users.json` (gitignored) with each learner's purchases
+and subscription state.
+
+### Selling (three switchable models)
+
+The **Selling** section of `/admin/portal` turns commerce on/off and toggles
+each model independently, so you decide which to use and when:
+
+1. **One-time course purchase** — set a price (in cents) on any course.
+2. **Pillar bundle** — set a bundle price on a pillar to sell all its paid
+   courses at once.
+3. **Site-wide subscription** — monthly all-access membership with its own
+   name and price.
+
+Locked courses show a paywall listing whichever options are enabled. Payments
+run through **Stripe Checkout** (no SDK dependency — plain REST):
+
+```
+STRIPE_SECRET_KEY=sk_test_...        # test mode until you switch to live keys
+STRIPE_WEBHOOK_SECRET=whsec_...      # webhook endpoint: /api/commerce/webhook
+```
+
+Point a Stripe webhook at `/api/commerce/webhook` with events
+`checkout.session.completed` and `customer.subscription.deleted` to fulfil
+purchases automatically. With commerce disabled (the default) everything
+stays free.
+
+### Spotlightr import
+
+Save your Spotlightr API key in **Admin → Spotlightr library**, click *Load my
+videos*, pick a course, and add videos from your library as lessons in one
+click. The key is stored server-side only, in `data/portal.json`.
+
+### Branding
+
+The portal ships with an ISCA-inspired corporate palette (deep navy
+`#071c33`, gold `#c9a227`) — both editable in **Admin → Site & branding**,
+along with each pillar's accent color.
+
 ## Quick start
 
 ```bash

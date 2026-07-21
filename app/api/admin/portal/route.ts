@@ -76,6 +76,7 @@ function sanitize(incoming: Record<string, unknown>, current: PortalData): Porta
       score: clampScore(p.score),
       // clicks are server-owned telemetry; keep the stored value.
       clicks: current.pillars.find((c) => c.id === p.id)?.clicks ?? 0,
+      bundlePriceCents: cents(p.bundlePriceCents),
       order: num(p.order, i),
     }));
 
@@ -93,6 +94,7 @@ function sanitize(incoming: Record<string, unknown>, current: PortalData): Porta
       ),
       published: c.published === true,
       externalUrl: str(c.externalUrl) || undefined,
+      priceCents: cents(c.priceCents),
       order: num(c.order, i),
       lessons: (Array.isArray(c.lessons) ? c.lessons : [])
         .filter(
@@ -110,10 +112,47 @@ function sanitize(incoming: Record<string, unknown>, current: PortalData): Porta
         ),
     }));
 
+  const brandIn = isObj(incoming.brand) ? incoming.brand : {};
+  const commerceIn = isObj(incoming.commerce) ? incoming.commerce : {};
+  const spotlightrIn = isObj(incoming.spotlightr) ? incoming.spotlightr : {};
+
   return {
     siteTitle: str(incoming.siteTitle, current.siteTitle),
     siteTagline: str(incoming.siteTagline, current.siteTagline),
+    brand: {
+      background: hex(brandIn.background, current.brand.background),
+      accent: hex(brandIn.accent, current.brand.accent),
+    },
+    commerce: {
+      enabled: commerceIn.enabled === true,
+      currency:
+        /^[a-z]{3}$/.test(str(commerceIn.currency).toLowerCase())
+          ? str(commerceIn.currency).toLowerCase()
+          : current.commerce.currency,
+      oneTimeEnabled: commerceIn.oneTimeEnabled === true,
+      bundlesEnabled: commerceIn.bundlesEnabled === true,
+      subscriptionEnabled: commerceIn.subscriptionEnabled === true,
+      subscriptionName: str(commerceIn.subscriptionName, current.commerce.subscriptionName),
+      subscriptionPriceCents: cents(commerceIn.subscriptionPriceCents) ?? 0,
+    },
+    spotlightr: {
+      apiKey: str(spotlightrIn.apiKey, current.spotlightr.apiKey),
+    },
     pillars: pillars.length === 4 ? pillars : current.pillars,
     courses,
   };
+}
+
+function isObj(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+function hex(v: unknown, fallback: string): string {
+  return /^#[0-9a-fA-F]{6}$/.test(str(v)) ? str(v) : fallback;
+}
+
+/** Positive integer cents, or undefined for free/unset. */
+function cents(v: unknown): number | undefined {
+  const n = num(v, NaN);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : undefined;
 }

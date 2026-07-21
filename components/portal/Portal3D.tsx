@@ -3,7 +3,8 @@
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import * as THREE from "three";
-import type { Pillar } from "@/lib/portal/types";
+import type { BrandSettings, Pillar } from "@/lib/portal/types";
+import UserMenu from "./UserMenu";
 
 /**
  * The 3D portal home: a Three.js particle field in the background and four
@@ -15,10 +16,12 @@ export default function Portal3D({
   siteTitle,
   siteTagline,
   pillars,
+  brand,
 }: {
   siteTitle: string;
   siteTagline: string;
   pillars: Pillar[];
+  brand: BrandSettings;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -126,17 +129,33 @@ export default function Portal3D({
   }, [pillars]);
 
   return (
-    <div className="relative min-h-dvh overflow-hidden bg-slate-950">
+    <div
+      className="relative min-h-dvh overflow-hidden"
+      style={{ backgroundColor: brand.background }}
+    >
       <div className="absolute inset-0">
         <canvas ref={canvasRef} className="h-full w-full" />
       </div>
 
-      <div className="relative z-10 mx-auto flex min-h-dvh max-w-6xl flex-col px-4 py-10 sm:px-6">
-        <header className="text-center">
-          <h1 className="bg-gradient-to-r from-sky-300 via-violet-300 to-emerald-300 bg-clip-text text-3xl font-bold text-transparent sm:text-5xl">
+      <div className="relative z-10 mx-auto flex min-h-dvh max-w-6xl flex-col px-4 py-6 sm:px-6">
+        <div className="flex justify-end">
+          <UserMenu accent={brand.accent} />
+        </div>
+
+        <header className="mt-4 text-center">
+          <h1
+            className="bg-clip-text text-3xl font-bold text-transparent sm:text-5xl"
+            style={{
+              backgroundImage: `linear-gradient(100deg, #ffffff 30%, ${brand.accent})`,
+            }}
+          >
             {siteTitle}
           </h1>
-          <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-400 sm:text-base">
+          <span
+            className="mx-auto mt-4 block h-0.5 w-16 rounded-full"
+            style={{ backgroundColor: brand.accent }}
+          />
+          <p className="mx-auto mt-4 max-w-2xl text-sm text-slate-400 sm:text-base">
             {siteTagline}
           </p>
         </header>

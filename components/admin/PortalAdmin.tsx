@@ -128,7 +128,7 @@ export default function PortalAdmin() {
       )}
 
       <section className="mt-8 rounded-2xl border border-white/10 bg-white/5 p-5">
-        <h2 className="font-semibold text-slate-100">Site</h2>
+        <h2 className="font-semibold text-slate-100">Site & branding</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <div>
             <label className={label}>Portal title</label>
@@ -138,8 +138,29 @@ export default function PortalAdmin() {
             <label className={label}>Tagline</label>
             <input className={input} value={portal.siteTagline} onChange={(e) => set({ siteTagline: e.target.value })} />
           </div>
+          <div>
+            <label className={label}>Background color (deep navy)</label>
+            <input
+              type="color"
+              className="h-9 w-full cursor-pointer rounded-lg border border-white/10 bg-slate-900"
+              value={portal.brand.background}
+              onChange={(e) => set({ brand: { ...portal.brand, background: e.target.value } })}
+            />
+          </div>
+          <div>
+            <label className={label}>Accent color (gold)</label>
+            <input
+              type="color"
+              className="h-9 w-full cursor-pointer rounded-lg border border-white/10 bg-slate-900"
+              value={portal.brand.accent}
+              onChange={(e) => set({ brand: { ...portal.brand, accent: e.target.value } })}
+            />
+          </div>
         </div>
       </section>
+
+      <CommerceSection portal={portal} set={set} />
+      <SpotlightrSection portal={portal} set={set} />
 
       <section className="mt-6">
         <h2 className="font-semibold text-slate-100">The four pillars</h2>
@@ -218,6 +239,177 @@ export default function PortalAdmin() {
   );
 }
 
+function CommerceSection({
+  portal,
+  set,
+}: {
+  portal: PortalData;
+  set: (patch: Partial<PortalData>) => void;
+}) {
+  const c = portal.commerce;
+  const setC = (patch: Partial<PortalData["commerce"]>) =>
+    set({ commerce: { ...c, ...patch } });
+  const toggle =
+    "flex items-center gap-2 rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-xs text-slate-300";
+
+  return (
+    <section className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold text-slate-100">Selling</h2>
+        <label className={toggle}>
+          <input type="checkbox" checked={c.enabled} onChange={(e) => setC({ enabled: e.target.checked })} />
+          Selling enabled
+        </label>
+      </div>
+      <p className="mt-1 text-xs text-slate-500">
+        Turn each sales model on or off whenever you like. With selling off, every course is free.
+        Payments use Stripe — set <code>STRIPE_SECRET_KEY</code> and <code>STRIPE_WEBHOOK_SECRET</code> on the server to go live.
+        Prices are entered in cents (e.g. 4900 = $49.00).
+      </p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        <label className={toggle}>
+          <input type="checkbox" checked={c.oneTimeEnabled} onChange={(e) => setC({ oneTimeEnabled: e.target.checked })} />
+          One-time course purchases
+        </label>
+        <label className={toggle}>
+          <input type="checkbox" checked={c.bundlesEnabled} onChange={(e) => setC({ bundlesEnabled: e.target.checked })} />
+          Pillar bundles
+        </label>
+        <label className={toggle}>
+          <input type="checkbox" checked={c.subscriptionEnabled} onChange={(e) => setC({ subscriptionEnabled: e.target.checked })} />
+          Subscription
+        </label>
+        <div>
+          <label className={label}>Currency (ISO code)</label>
+          <input className={input} value={c.currency} onChange={(e) => setC({ currency: e.target.value })} placeholder="sgd" />
+        </div>
+        <div>
+          <label className={label}>Subscription name</label>
+          <input className={input} value={c.subscriptionName} onChange={(e) => setC({ subscriptionName: e.target.value })} />
+        </div>
+        <div>
+          <label className={label}>Subscription price / month (cents)</label>
+          <input
+            className={input}
+            type="number"
+            value={c.subscriptionPriceCents || ""}
+            onChange={(e) => setC({ subscriptionPriceCents: Number(e.target.value) || 0 })}
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+interface SpotlightrVideo {
+  id: string;
+  name: string;
+  embedUrl: string;
+  durationMin?: number;
+}
+
+function SpotlightrSection({
+  portal,
+  set,
+}: {
+  portal: PortalData;
+  set: (patch: Partial<PortalData>) => void;
+}) {
+  const [videos, setVideos] = useState<SpotlightrVideo[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [targetCourse, setTargetCourse] = useState("");
+
+  const loadVideos = async () => {
+    setLoading(true);
+    setError(null);
+    const res = await fetch("/api/admin/spotlightr").catch(() => null);
+    setLoading(false);
+    const json = await res?.json().catch(() => null);
+    if (res?.ok && Array.isArray(json?.videos)) {
+      setVideos(json.videos);
+      if (json.videos.length === 0) setError("Connected, but no videos were found in your library.");
+    } else {
+      setError(json?.error ?? "Could not load your Spotlightr library.");
+    }
+  };
+
+  const addLesson = (video: SpotlightrVideo) => {
+    const course = portal.courses.find((c) => c.id === targetCourse);
+    if (!course) return;
+    set({
+      courses: portal.courses.map((c) =>
+        c.id !== course.id
+          ? c
+          : {
+              ...c,
+              lessons: [
+                ...c.lessons,
+                {
+                  id: `lesson-${Date.now()}-${video.id}`,
+                  title: video.name,
+                  source: "spotlightr" as const,
+                  url: video.embedUrl,
+                  durationMin: video.durationMin,
+                },
+              ],
+            }
+      ),
+    });
+  };
+
+  return (
+    <section className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-5">
+      <h2 className="font-semibold text-slate-100">Spotlightr library</h2>
+      <p className="mt-1 text-xs text-slate-500">
+        Save your Spotlightr API key, then load your library and add videos straight into a course as lessons. Remember to Save changes after importing.
+      </p>
+      <div className="mt-3 flex flex-wrap items-end gap-3">
+        <div className="min-w-64 flex-1">
+          <label className={label}>Spotlightr API key (stored server-side only)</label>
+          <input
+            className={input}
+            type="password"
+            value={portal.spotlightr.apiKey}
+            onChange={(e) => set({ spotlightr: { apiKey: e.target.value } })}
+            placeholder="voo…"
+          />
+        </div>
+        <button onClick={loadVideos} disabled={loading} className={`${btn} bg-sky-500 py-2 text-slate-950 hover:bg-sky-400`}>
+          {loading ? "Loading…" : "Load my videos"}
+        </button>
+      </div>
+      {error && <p className="mt-2 text-xs text-amber-400">{error}</p>}
+      {videos && videos.length > 0 && (
+        <div className="mt-4">
+          <label className={label}>Add videos into course:</label>
+          <select className={`${input} max-w-sm`} value={targetCourse} onChange={(e) => setTargetCourse(e.target.value)}>
+            <option value="">— choose a course —</option>
+            {portal.courses.map((c) => (
+              <option key={c.id} value={c.id}>{c.title}</option>
+            ))}
+          </select>
+          <ul className="mt-3 max-h-64 space-y-1 overflow-y-auto pr-1">
+            {videos.map((v) => (
+              <li key={v.id} className="flex items-center gap-3 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300">
+                <span className="flex-1 truncate">{v.name}</span>
+                {v.durationMin && <span className="text-slate-500">{v.durationMin}m</span>}
+                <button
+                  onClick={() => addLesson(v)}
+                  disabled={!targetCourse}
+                  className={`${btn} bg-white/10 text-slate-200 hover:bg-white/20`}
+                >
+                  + Add
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function PillarEditor({
   pillar,
   onChange,
@@ -261,6 +453,17 @@ function PillarEditor({
         <div>
           <label className={label}>Accent color</label>
           <input type="color" className="h-9 w-full cursor-pointer rounded-lg border border-white/10 bg-slate-900" value={pillar.color} onChange={(e) => onChange({ ...pillar, color: e.target.value })} />
+        </div>
+        <div>
+          <label className={label}>Bundle price (cents; blank = no bundle)</label>
+          <input
+            className={input}
+            type="number"
+            value={pillar.bundlePriceCents ?? ""}
+            onChange={(e) =>
+              onChange({ ...pillar, bundlePriceCents: e.target.value ? Number(e.target.value) : undefined })
+            }
+          />
         </div>
         <div className="sm:col-span-2">
           <label className={label}>
@@ -343,6 +546,17 @@ function CourseEditor({
           <div>
             <label className={label}>Thumbnail URL (optional)</label>
             <input className={input} value={course.thumbnail ?? ""} onChange={(e) => onChange({ ...course, thumbnail: e.target.value || undefined })} />
+          </div>
+          <div>
+            <label className={label}>Price (cents; blank = free)</label>
+            <input
+              className={input}
+              type="number"
+              value={course.priceCents ?? ""}
+              onChange={(e) =>
+                onChange({ ...course, priceCents: e.target.value ? Number(e.target.value) : undefined })
+              }
+            />
           </div>
           <div className="sm:col-span-2">
             <label className={label}>External course URL (optional — card links straight out, lessons below are ignored)</label>

@@ -13,6 +13,9 @@ export async function loadPortal(): Promise<PortalData> {
     return {
       siteTitle: stored.siteTitle ?? DEFAULT_PORTAL.siteTitle,
       siteTagline: stored.siteTagline ?? DEFAULT_PORTAL.siteTagline,
+      brand: { ...DEFAULT_PORTAL.brand, ...stored.brand },
+      commerce: { ...DEFAULT_PORTAL.commerce, ...stored.commerce },
+      spotlightr: { ...DEFAULT_PORTAL.spotlightr, ...stored.spotlightr },
       pillars: Array.isArray(stored.pillars)
         ? stored.pillars
         : structuredClone(DEFAULT_PORTAL.pillars),
