@@ -31,6 +31,32 @@ no per-minute vendor fees and no mandatory API keys.
 - **Website embedding** — use the main page as-is or embed on any site:
   `<iframe src="https://your-host/kiosk" allow="microphone" />`.
 
+## 3D Learning Portal
+
+The repo also ships a **3D interactive, mobile-responsive learning portal**
+(`/portal`) that aggregates learning videos from anywhere onto one site:
+
+- **Four pillar cards** — Certifications & Qualifications, Professional Skills,
+  Technical & IT, Personal Development — floating over a Three.js particle
+  scene. Cards tilt in 3D toward the pointer on desktop and stack into a
+  single-column layout on phones. Tapping a card opens that pillar's course
+  catalogue.
+- **Game-style popularity scores** — each card carries a 0–100 popularity
+  meter you raise or lower from the backend; the leading pillar wears a
+  "Most Popular" badge, and every card click is counted server-side so you can
+  see real demand in the admin panel.
+- **Video aggregation** — courses are playlists of lessons sourced from
+  **YouTube, Vimeo, Spotlightr, self-hosted video files, or external course
+  links**; paste any URL in the admin panel and the right player is rendered
+  automatically.
+- **Portal backend** (`/admin/portal`) — rename/re-color/re-order pillars,
+  adjust scores, create courses and lessons, and publish/unpublish content;
+  changes go live on save. Uses the same `ADMIN_PASSWORD` as the avatar admin.
+
+Routes: `/portal` (3D home) → `/portal/<pillar>` (course catalogue) →
+`/portal/course/<id>` (video playlist player). Data persists in
+`data/portal.json` (gitignored, seeded with sensible defaults on first run).
+
 ## Quick start
 
 ```bash
@@ -41,6 +67,7 @@ npm run dev        # http://localhost:3000
 - `/` — the AI employee widget (chat + voice + avatar)
 - `/kiosk` — fullscreen kiosk experience
 - `/admin` — admin panel (password: `admin` until you set `ADMIN_PASSWORD`, see `.env.example`)
+- `/portal` — the 3D learning portal · `/admin/portal` — its backend manager
 
 It works immediately in demo mode. For real conversations, open
 **Admin → AI Brain**, choose Claude or OpenAI and paste an API key.
